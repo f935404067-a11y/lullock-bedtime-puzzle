@@ -1,4 +1,4 @@
-// Screenshot scenes behind ?shot=start|play|end. Each one plays the real
+// Screenshot scenes behind ?shot=start|play|late|end. Each one plays the real
 // rules forward from a fresh world for a fixed number of steps, steered by a
 // simple autopilot that turns each unsettled ring toward the beam at a slow,
 // fixed rate. The frame is therefore what a short session really looks like,
@@ -6,7 +6,9 @@
 //
 // start: the title screen after five seconds of drifting sky.
 // play:  mid-session, one moon settled and the room already darker.
-// end:   the breathing cue, halfway through the second slow breath.
+// late:  later still, two moons settled and the room much darker.
+// end:   the breathing cue, two seconds into the first slow out-breath, when
+//        the breathing circle is wide and easy to read.
 import { STEP } from './config.js';
 import { PHASE_BREATHE, PHASE_REST } from './world.js';
 import { SCREEN_BREATHE, SCREEN_PLAY, SCREEN_REST, SCREEN_TITLE } from './render.js';
@@ -45,7 +47,7 @@ function runFor(world, seconds) {
  */
 export function stageShot(name, world) {
   world.reset();
-  if (name !== 'play' && name !== 'end') {
+  if (name !== 'play' && name !== 'late' && name !== 'end') {
     for (let index = 0; index < START_SECONDS / STEP; index += 1) world.step(STEP, [0, 0, 0]);
     return { screen: SCREEN_TITLE };
   }
@@ -63,14 +65,24 @@ export function stageShot(name, world) {
     for (let index = 0; index < 8 / SAMPLE; index += 1) world.step(SAMPLE, [0, 0, 0]);
     return { screen: SCREEN_PLAY };
   }
-  // end: play the whole session through, then breathe to the middle of the
-  // second breath, so the cue and its circle are both in the frame.
+  if (name === 'late') {
+    // Step until exactly two moons settle, then drift, so the frame shows
+    // the room much darker than the one-moon frame.
+    for (let index = 0; index < PLAY_SECONDS * 2 / SAMPLE; index += 1) {
+      world.step(SAMPLE, autopilot(world));
+      if (world.settledCount() >= 2) break;
+    }
+    for (let index = 0; index < 8 / SAMPLE; index += 1) world.step(SAMPLE, [0, 0, 0]);
+    return { screen: SCREEN_PLAY };
+  }
+  // end: play the whole session through, then breathe two seconds into the
+  // first slow out-breath, so the cue and its wide circle are in the frame.
   for (let index = 0; index < END_LIMIT_SECONDS / SAMPLE; index += 1) {
     world.step(SAMPLE, autopilot(world));
     if (world.state.phase === PHASE_BREATHE || world.state.phase === PHASE_REST) break;
   }
   if (world.state.phase === PHASE_BREATHE) {
-    for (let index = 0; index < 9 / SAMPLE; index += 1) world.step(SAMPLE, [0, 0, 0]);
+    for (let index = 0; index < 6 / SAMPLE; index += 1) world.step(SAMPLE, [0, 0, 0]);
   }
   return { screen: world.state.phase === PHASE_REST ? SCREEN_REST : SCREEN_BREATHE };
 }

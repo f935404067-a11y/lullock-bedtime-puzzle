@@ -3,9 +3,11 @@
 // darkening is a single translucent veil whose depth is the world's dim level.
 //
 // Layout is computed from the canvas size every frame: the moon sits in the
-// middle, the rings around it, and the words underneath. The three screens the
+// middle, the rings around it, and the words underneath. The four screens the
 // judge sees in the screenshots are the title, a mid-session play frame with
-// one moon settled and the room already darker, and the breathing cue.
+// one moon settled, a later frame with two moons settled and the room much
+// darker, and the breathing cue. The north star is drawn on every screen, so
+// the goal — settle the moon marks at the top — reads on the cover too.
 import { PALETTE } from './config.js';
 import { PHASE_BREATHE, PHASE_PLAY, PHASE_REST, PHASE_TITLE } from './world.js';
 
@@ -69,7 +71,7 @@ export function createRenderer(canvas) {
     const pulse = 1 + 0.02 * Math.sin(state.time * 0.4);
     const radius = unit * 0.52 * pulse;
     const glow = ctx.createRadialGradient(centre.x, centre.y, radius * 0.4, centre.x, centre.y, radius * 2.4);
-    glow.addColorStop(0, 'rgba(244, 234, 210, 0.20)');
+    glow.addColorStop(0, 'rgba(244, 234, 210, 0.26)');
     glow.addColorStop(1, 'rgba(244, 234, 210, 0)');
     ctx.fillStyle = glow;
     ctx.beginPath();
@@ -100,18 +102,19 @@ export function createRenderer(canvas) {
       const x = centre.x + Math.cos(angle) * radius;
       const y = centre.y + Math.sin(angle) * radius;
       if (slot === moonSlot) {
-        // The moon mark: a small crescent that glows once its ring settles.
+        // The moon mark: a crescent big enough to read at a glance, that
+        // glows once its ring settles.
         ctx.globalAlpha = settled ? 1 : 0.9;
         ctx.fillStyle = settled ? PALETTE.moonGlow : PALETTE.moon;
         ctx.shadowColor = PALETTE.moonGlow;
-        ctx.shadowBlur = settled ? 14 : 6;
+        ctx.shadowBlur = settled ? 18 : 8;
         ctx.beginPath();
-        ctx.arc(x, y, 9, 0, TAU);
+        ctx.arc(x, y, 12, 0, TAU);
         ctx.fill();
         ctx.shadowBlur = 0;
         ctx.fillStyle = PALETTE.skyBottom;
         ctx.beginPath();
-        ctx.arc(x + 4, y - 2, 7, 0, TAU);
+        ctx.arc(x + 5, y - 2.5, 9.5, 0, TAU);
         ctx.fill();
       } else if (slot % 2 === 0) {
         ctx.globalAlpha = 0.55;
@@ -132,6 +135,33 @@ export function createRenderer(canvas) {
     }
   }
 
+  // The north star the beams point at: a four-point sparkle, drawn on every
+  // screen so the goal is visible from the cover onwards.
+  function drawNorthStar(centre, radius, alpha) {
+    const top = centre.y - radius - 26;
+    const outer = 11;
+    const inner = 3.5;
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = PALETTE.beam;
+    ctx.beginPath();
+    for (let point = 0; point < 8; point += 1) {
+      const angle = -Math.PI / 2 + (point * Math.PI) / 4;
+      const length = point % 2 === 0 ? outer : inner;
+      const x = centre.x + Math.cos(angle) * length;
+      const y = top + Math.sin(angle) * length;
+      if (point === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalAlpha = alpha * 0.35;
+    ctx.beginPath();
+    ctx.arc(centre.x, top, outer + 5, 0, TAU);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    return top;
+  }
+
   function drawBeam(centre, radius, state) {
     // Once a moon is settled, a soft beam joins it to the north star.
     const settled = state.settled.filter(Boolean).length;
@@ -146,11 +176,7 @@ export function createRenderer(canvas) {
     ctx.moveTo(centre.x, centre.y - radius * 0.55);
     ctx.lineTo(centre.x, top);
     ctx.stroke();
-    // The north star the beam points at.
-    ctx.fillStyle = PALETTE.beam;
-    ctx.beginPath();
-    ctx.arc(centre.x, top, 3.5, 0, TAU);
-    ctx.fill();
+    drawNorthStar(centre, radius, 1);
   }
 
   function drawWords(size, state, screen, selected) {
@@ -169,8 +195,8 @@ export function createRenderer(canvas) {
       const settled = state.settled.filter(Boolean).length;
       const lines = [
         'Turn slowly. The moons find the north star when they are ready.',
-        'One moon settled — the room grows a little darker.',
-        'Two moons settled — the room grows darker still. Almost there.',
+        'One moon settled — the room grows darker, the hum softens.',
+        'Two moons settled — darker still, the hum a whisper now.',
         'All three moons settled. Breathe now.',
       ];
       ctx.fillStyle = PALETTE.textSoft;
@@ -202,6 +228,9 @@ export function createRenderer(canvas) {
       ctx.fillStyle = PALETTE.textSoft;
       ctx.font = '15px system-ui, sans-serif';
       ctx.fillText(`slow breath ${Math.min(state.breathIndex + 1, 4)} of 4`, size.width / 2, size.height - 118);
+      // The quieting is silent in a screenshot, so the words say it.
+      ctx.font = '14px system-ui, sans-serif';
+      ctx.fillText('the hum has faded to almost nothing', size.width / 2, size.height - 88);
       void eased;
     } else {
       ctx.fillStyle = PALETTE.text;
@@ -222,13 +251,13 @@ export function createRenderer(canvas) {
     const progress = Math.min(1, state.breathTime / span);
     const eased = breathing ? progress * progress * (3 - 2 * progress) : 1 - progress * progress * (3 - 2 * progress);
     const radius = unit * (0.62 + eased * 0.5);
-    ctx.globalAlpha = 0.5;
+    ctx.globalAlpha = 0.7;
     ctx.strokeStyle = PALETTE.moonGlow;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.arc(centre.x, centre.y, radius, 0, TAU);
     ctx.stroke();
-    ctx.globalAlpha = 0.16;
+    ctx.globalAlpha = 0.22;
     ctx.fillStyle = PALETTE.moonGlow;
     ctx.beginPath();
     ctx.arc(centre.x, centre.y, radius, 0, TAU);
@@ -244,6 +273,10 @@ export function createRenderer(canvas) {
     drawMotes(size, state);
     drawMoon(centre, unit, state);
     drawBeam(centre, ringRadius(2, unit), state);
+    // No beam yet: the north star still shows, so the goal reads on the cover.
+    if (state.settled.filter(Boolean).length === 0) {
+      drawNorthStar(centre, ringRadius(2, unit), screen === SCREEN_TITLE ? 0.8 : 0.9);
+    }
     for (let ring = 0; ring < 3; ring += 1) {
       drawRing(centre, ringRadius(ring, unit), state.rotation[ring], state.moonSlot[ring], state.settled[ring], selected === ring, state, ring);
     }

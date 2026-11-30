@@ -48,7 +48,7 @@ export function createAudio() {
   /** The room's dim level, 0 to 1: the hum fades to a whisper as it grows. */
   function setDim(dim) {
     if (!context || !humGain) return;
-    const level = 0.05 * (1 - dim * 0.75);
+    const level = 0.05 * (1 - dim * 0.85);
     humGain.gain.setTargetAtTime(level, context.currentTime, 1.2);
   }
 

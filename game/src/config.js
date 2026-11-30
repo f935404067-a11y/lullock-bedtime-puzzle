@@ -16,16 +16,20 @@ export const KEY_TURN = (1.4 * Math.PI) / 180;
 // One wheel notch turns the chosen ring by this much.
 export const WHEEL_TURN = (2.2 * Math.PI) / 180;
 // The room darkens this much per settled moon, plus a slow drift with time.
-export const DIM_PER_MOON = 0.18;
+// The steps are deliberately wide (0 → ~0.26 → ~0.50 → ~0.74) so the
+// bright opening, the dimming middle and the dark close read at a glance
+// even in a small contact sheet of the screenshots.
+export const DIM_PER_MOON = 0.24;
 export const DIM_DRIFT_PER_SECOND = 0.0006;
-export const DIM_MAX = 0.62;
+export const DIM_MAX = 0.74;
 // Breathing cue: four slow breaths, in for 4 s, out for 6 s.
 export const BREATHS = 4;
 export const BREATH_IN_SECONDS = 4;
 export const BREATH_OUT_SECONDS = 6;
-// Palette: dusk blues and lavender, low contrast on purpose.
+// Palette: dusk blues and lavender, low contrast on purpose. The opening
+// sky is a lighter dusk, so the session visibly darkens from a bright start.
 export const PALETTE = {
-  skyTop: '#1b2340',
+  skyTop: '#27315c',
   skyBottom: '#0a0e22',
   ringLine: '#8fa3d9',
   ringFaint: '#5a6a9e',

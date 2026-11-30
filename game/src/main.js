@@ -3,7 +3,7 @@
 // renderer paints what is there. The game moves between four screens: title,
 // play, breathing and rest.
 //
-// ?seed=N fixes the sky and the moons' starting places. ?shot=start|play|end
+// ?seed=N fixes the sky and the moons' starting places. ?shot=start|play|late|end
 // (with &seed=N) stages that scene instead of running the loop, paints it
 // twice and sets window.__shotReady for a screenshot.
 import { STEP } from './config.js';
